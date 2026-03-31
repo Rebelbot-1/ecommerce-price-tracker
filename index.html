@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>Smart Laptop Dashboard</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+    }
+
+    header {
+      padding: 20px;
+      text-align: center;
+      font-size: 26px;
+      font-weight: bold;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(10px);
+    }
+
+    .container {
+      padding: 20px;
+    }
+
+    .search-box {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 60%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      font-size: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(12px);
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      transition: 0.3s;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      height: 50px;
+      overflow: hidden;
+    }
+
+    .price {
+      color: #00ffcc;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #00c6ff;
+      color: white;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .loading {
+      text-align: center;
+      font-size: 18px;
+      margin-top: 50px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  ⚡ Smart Laptop Intelligence Dashboard
+</header>
+
+<div class="container">
+<div style="text-align:center; margin-bottom:15px;">
+  
+  <select id="sortPrice">
+    <option value="">Sort by Price</option>
+    <option value="low">Low → High</option>
+    <option value="high">High → Low</option>
+  </select>
+
+</div>
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Search by name, RAM, brand..." />
+  </div>
+
+  <div id="loading" class="loading">Loading products...</div>
+  <canvas id="priceChart" height="100"></canvas>
+
+  <div class="grid" id="productGrid"></div>
+
+</div>
+
+<script>
+  let products = [];
+
+  async function fetchProducts() {
+    try {
+      const res = await fetch("http://127.0.0.1:8000/products");
+      products = await res.json();
+      document.getElementById("loading").style.display = "none";
+      render(products);
+    } catch (err) {
+      document.getElementById("loading").innerText = "Failed to load data";
+    }
+  }
+
+  function render(data) {
+    const grid = document.getElementById("productGrid");
+    grid.innerHTML = "";
+
+    data.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      card.innerHTML = `
+        <div class="title">${p.name}</div>
+        <div class="price">${p.price}</div>
+        <a class="btn" href="${p.link}" target="_blank">View Product</a>
+      `;
+
+      grid.appendChild(card);
+    });
+  }
+
+  document.getElementById("search").addEventListener("input", function(e) {
+    const value = e.target.value.toLowerCase();
+
+    const filtered = products.filter(p =>
+      p.name.toLowerCase().includes(value)
+    );
+
+    render(filtered);
+  });
+
+  fetchProducts();
+  function drawChart(data) {
+  const ctx = document.getElementById("priceChart").getContext("2d");
+
+  const labels = data.map(p => p.name.substring(0, 20) + "...");
+  const prices = data.map(p =>
+    parseInt(p.price.replace(/[^0-9]/g, ""))
+  );
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Laptop Prices (₦)",
+        data: prices
+      }]
+    }
+  });
+}
+document.getElementById("sortPrice").addEventListener("change", function(e) {
+  let sorted = [...products];
+
+  if (e.target.value === "low") {
+    sorted.sort((a, b) =>
+      parseInt(a.price.replace(/[^0-9]/g, "")) -
+      parseInt(b.price.replace(/[^0-9]/g, ""))
+    );
+  }
+
+  if (e.target.value === "high") {
+    sorted.sort((a, b) =>
+      parseInt(b.price.replace(/[^0-9]/g, "")) -
+      parseInt(a.price.replace(/[^0-9]/g, ""))
+    );
+  }
+
+  render(sorted);
+  drawChart(sorted);
+});
+</script>
+
+</body>
+</html>
